@@ -137,12 +137,15 @@ class GPS:
         data_type, args = sentence
         data_type = bytes(data_type.upper(), "ascii")
         # return sentence
-        if data_type in (b'GPGLL', b'GNGGL'):       # GLL, Geographic Position – Latitude/Longitude
-            self._parse_gpgll(args)
-        elif data_type in (b'GPRMC', b'GNRMC'):     # RMC, minimum location info
-            self._parse_gprmc(args)
-        elif data_type in (b'GPGGA', b'GNGGA'):     # GGA, 3d location fix
-            self._parse_gpgga(args)
+        try:
+            if data_type in (b'GPGLL', b'GNGGL'):       # GLL, Geographic Position – Latitude/Longitude
+                self._parse_gpgll(args)
+            elif data_type in (b'GPRMC', b'GNRMC'):     # RMC, minimum location info
+                self._parse_gprmc(args)
+            elif data_type in (b'GPGGA', b'GNGGA'):     # GGA, 3d location fix
+                self._parse_gpgga(args)
+        except (TypeError, ValueError):
+            return False
         return True
 
     def send_command(self, command, add_checksum=True):
@@ -267,8 +270,9 @@ class GPS:
         if self.longitude is not None and \
            data[3] is not None and data[3].lower() == 'w':
             self.longitude *= -1.0
-        time_utc = int(_parse_int(float(data[4])))
+        time_utc = _parse_float(data[4])
         if time_utc is not None:
+            time_utc = int(time_utc)
             hours = time_utc // 10000
             mins = (time_utc // 100) % 100
             secs = time_utc % 100
@@ -289,8 +293,9 @@ class GPS:
         if data is None or len(data) < 11 or data[0] is None:
             return  # Unexpected number of params.
         # Parse fix time.
-        time_utc = int(_parse_float(data[0]))
+        time_utc = _parse_float(data[0])
         if time_utc is not None:
+            time_utc = int(time_utc)
             hours = time_utc // 10000
             mins = (time_utc // 100) % 100
             secs = time_utc % 100
@@ -348,8 +353,9 @@ class GPS:
         if data is None or len(data) != 14:
             return  # Unexpected number of params.
         # Parse fix time.
-        time_utc = int(_parse_float(data[0]))
+        time_utc = _parse_float(data[0])
         if time_utc is not None:
+            time_utc = int(time_utc)
             hours = time_utc // 10000
             mins = (time_utc // 100) % 100
             secs = time_utc % 100
